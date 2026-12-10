@@ -35,6 +35,7 @@ import os
 import re
 import sys
 import time
+import threading
 import copy
 import unicodedata
 from collections import deque
@@ -569,6 +570,31 @@ def render(page, url, a, img_dir=None):
     return page.url, page.content()
 
 
+def wait_for_enter(ctx, prompt):
+    """Počká na Enter a přitom nechá Playwright zpracovávat zprávy z prohlížeče.
+
+    Holé input() zablokuje vlákno, které čte rouru od Playwright driveru. Na Windows
+    driver do roury zapisuje synchronně, takže se po jejím zaplnění zastaví celý
+    a nová okna (např. popup s Google přihlášením) zůstanou prázdná."""
+    entered = threading.Event()
+
+    def read():
+        try:
+            input(prompt)
+        except EOFError:
+            pass
+        entered.set()
+
+    threading.Thread(target=read, daemon=True).start()
+    while not entered.is_set():
+        if not ctx.pages:  # uživatel zavřel všechna okna
+            return
+        try:
+            ctx.pages[0].wait_for_timeout(200)
+        except Exception:  # stránka se během čekání zavřela
+            pass
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -651,8 +677,8 @@ def main():
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(start)
             if not a.no_login_prompt:
-                input("\n>>> V otevřeném okně se přihlas a otevři učebnici. "
-                      "Pak sem stiskni Enter... ")
+                wait_for_enter(ctx, "\n>>> V otevřeném okně se přihlas a otevři učebnici. "
+                                    "Pak sem stiskni Enter... ")
                 if any("accounts.google.com" in pg.url and "rejected" in pg.url for pg in ctx.pages):
                     print("\nGoogle odmítl přihlášení v okně řízeném skriptem.\n"
                           "Řešení (doporučené): přihlas se ve vlastním Chromu a připoj se k němu:\n"
