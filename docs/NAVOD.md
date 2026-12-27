@@ -93,6 +93,8 @@ python spa2md.py 'https://web.cz/kniha/page?code=home' -o test --max-pages 3
 
 > **Adresu vždycky dávej do jednoduchých uvozovek `'…'`.** Znaky `?` a `&` mají v terminálu zvláštní význam. Bez uvozovek by se adresa pokazila.
 
+> 🖱️ **Raději klikat než psát příkazy?** Spusť `python spa2md_gui.py`. Otevře se okno se všemi možnostmi z tohoto návodu (adresa, složka, `--max-pages`, `--inspect`, `--selector`…), výpis běží přímo v něm a místo Enteru po přihlášení klikneš na **Pokračovat**. Dole v okně uvidíš i odpovídající příkaz pro terminál. Na Linuxu může být potřeba `sudo apt install python3-tk`.
+
 1. Otevře se nové okno Chrome.
 2. **Pokud je web za přihlášením, přihlas se** v tom okně (třeba přes Google) a dojdi na první stránku knihy.
 3. Vrať se do terminálu a stiskni **Enter**.
