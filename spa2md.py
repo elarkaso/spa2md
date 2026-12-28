@@ -24,6 +24,8 @@ Zodpovědné používání:
     a nijak neskrývá, že prohlížeč řídí automatizace. Stahuj jen obsah,
     ke kterému máš přístup a právo, a staženou kopii nešiř.
 
+Grafické rozhraní se všemi přepínači:  python spa2md_gui.py
+
 Instalace:  pip install playwright beautifulsoup4 markdownify lxml
             (stačí mít nainstalovaný Google Chrome; jinak: playwright install chromium)
 """
@@ -595,39 +597,64 @@ def wait_for_enter(ctx, prompt):
             pass
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__,
+def build_parser():
+    """Všechny přepínače CLI. Skupiny zpřehledňují --help a tvoří záložky v GUI (spa2md_gui.py)."""
+    ap = argparse.ArgumentParser(prog="spa2md.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("url")
-    ap.add_argument("-o", "--out", default="ucebnice_md")
-    ap.add_argument("--cdp", help="připojit se k běžícímu Chrome, např. http://localhost:9222")
-    ap.add_argument("--profile", default=".browser-profile", help="adresář trvalého profilu")
-    ap.add_argument("--no-login-prompt", action="store_true", help="nečekat na ruční přihlášení")
-    ap.add_argument("--scope", help="stahovat jen URL pod touto adresou: stejný host, cesta po celých "
-                                    "segmentech (/kurz nezahrne /kurz-2); výchozí: adresář start URL")
-    ap.add_argument("--selector", help="CSS selektor kontejneru s obsahem")
-    ap.add_argument("--remove", action="append", default=[], help="CSS selektory k odstranění")
-    ap.add_argument("--links-selector", default="a[href]",
-                    help='odkud brát odkazy na další stránky, např. "nav a[href]" (výchozí: všechny)')
-    ap.add_argument("--wait-for", help="CSS selektor, na který se čeká, než se stránka bere za hotovou")
-    ap.add_argument("--settle", type=float, default=1.0, help="doba (s) na dorenderování po načtení")
-    ap.add_argument("--delay", type=float, default=1.0,
-                    help="pauza mezi stránkami v sekundách (výchozí 1, minimum 0.5)")
-    ap.add_argument("--max-pages", type=int, default=2000)
+    ap.add_argument("url", help="adresa první stránky učebnice nebo jejího obsahu")
+    ap.add_argument("-o", "--out", default="ucebnice_md", metavar="SLOŽKA",
+                    help="kam uložit výsledek (výchozí: ucebnice_md)")
     ap.add_argument("--inspect", action="store_true",
                     help="nestahuje knihu; jen vypíše, kde na první stránce leží obsah, a uloží inspect.html")
-    ap.add_argument("--keep-link-blocks", action="store_true",
-                    help="nemazat bloky složené převážně z odkazů (menu apod.)")
-    ap.add_argument("--diagram-selector",
-                    help="CSS selektor dalších prvků, které se mají vyfotit jako obrázek")
-    ap.add_argument("--no-code", action="store_true", help="neřešit code snippety")
-    ap.add_argument("--no-shots", action="store_true", help="nefotit diagramy")
-    ap.add_argument("--scale", type=float, default=2, help="ostrost snímků diagramů (device scale factor)")
-    ap.add_argument("--stealth", action="store_true",
-                    help="skrýt příznaky automatizace v prohlížeči (jen pokud se jinak nepřihlásíš)")
-    ap.add_argument("--ignore-robots", action="store_true",
-                    help="nerespektovat robots.txt (jen pro obsah, ke kterému máš právo)")
-    ap.add_argument("--headless", action="store_true", help="bez okna (jen když už jsi přihlášen v profilu)")
+
+    g = ap.add_argument_group("Prohlížeč a přihlášení")
+    g.add_argument("--cdp", metavar="URL",
+                   help="připojit se k běžícímu Chrome, např. http://localhost:9222")
+    g.add_argument("--profile", default=".browser-profile", metavar="SLOŽKA",
+                   help="adresář trvalého profilu prohlížeče (drží přihlašovací cookies)")
+    g.add_argument("--no-login-prompt", action="store_true", help="nečekat na ruční přihlášení")
+    g.add_argument("--headless", action="store_true", help="bez okna (jen když už jsi přihlášen v profilu)")
+    g.add_argument("--stealth", action="store_true",
+                   help="skrýt příznaky automatizace v prohlížeči (jen pokud se jinak nepřihlásíš)")
+
+    g = ap.add_argument_group("Rozsah stahování")
+    g.add_argument("--scope", metavar="URL",
+                   help="stahovat jen URL pod touto adresou: stejný host, cesta po celých "
+                        "segmentech (/kurz nezahrne /kurz-2); výchozí: adresář start URL")
+    g.add_argument("--links-selector", default="a[href]", metavar="CSS",
+                   help='odkud brát odkazy na další stránky, např. "nav a[href]" (výchozí: všechny)')
+    g.add_argument("--max-pages", type=int, default=2000, metavar="N",
+                   help="stáhnout nejvýš N stránek (na zkoušku třeba 3)")
+
+    g = ap.add_argument_group("Výběr obsahu")
+    g.add_argument("--selector", metavar="CSS", help="CSS selektor kontejneru s obsahem")
+    g.add_argument("--remove", action="append", default=[], metavar="CSS",
+                   help="CSS selektor prvků, které se mají z obsahu vyhodit; lze opakovat")
+    g.add_argument("--wait-for", metavar="CSS",
+                   help="CSS selektor, na který se čeká, než se stránka bere za hotovou")
+    g.add_argument("--settle", type=float, default=1.0, metavar="S",
+                   help="doba (s) na dorenderování po načtení")
+    g.add_argument("--keep-link-blocks", action="store_true",
+                   help="nemazat bloky složené převážně z odkazů (menu apod.)")
+
+    g = ap.add_argument_group("Kód a diagramy")
+    g.add_argument("--no-code", action="store_true", help="neřešit code snippety")
+    g.add_argument("--no-shots", action="store_true", help="nefotit diagramy")
+    g.add_argument("--diagram-selector", metavar="CSS",
+                   help="CSS selektor dalších prvků, které se mají vyfotit jako obrázek")
+    g.add_argument("--scale", type=float, default=2, metavar="N",
+                   help="ostrost snímků diagramů (device scale factor)")
+
+    g = ap.add_argument_group("Ohleduplnost k webu")
+    g.add_argument("--delay", type=float, default=1.0, metavar="S",
+                   help="pauza mezi stránkami v sekundách (výchozí 1, minimum 0.5)")
+    g.add_argument("--ignore-robots", action="store_true",
+                   help="nerespektovat robots.txt (jen pro obsah, ke kterému máš právo)")
+    return ap
+
+
+def main():
+    ap = build_parser()
     a = ap.parse_args()
 
     # zsh při vkládání přidává "\" před ? = & a server pak vrací 400

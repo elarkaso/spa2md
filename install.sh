@@ -50,10 +50,14 @@ import bs4, markdownify, lxml, playwright
 from playwright.sync_api import sync_playwright
 print("  balíčky OK")
 EOF
+python -c 'import tkinter' 2>/dev/null \
+  || echo "  ! okno spa2md_gui.py potřebuje Tk: sudo apt install python3-tk (macOS: brew install python-tk)"
 
 cat <<'EOF'
 
 Hotovo. Spuštění:
   source .venv/bin/activate
   python spa2md.py "https://…/book/page?code=home" -o ucebnice
+Nebo v okně se všemi možnostmi:
+  python spa2md_gui.py
 EOF

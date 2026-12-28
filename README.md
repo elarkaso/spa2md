@@ -44,6 +44,24 @@ Otevře se okno Chrome. Pokud je web za přihlášením, přihlas se, otevři pr
 
 > Adresu dávej do **jednoduchých uvozovek** `'…'`. Jinak shell zkomolí znaky `?` a `&`.
 
+## Grafické rozhraní
+
+Kdo nechce psát příkazy, spustí okno se všemi možnostmi:
+
+```bash
+source .venv/bin/activate
+python spa2md_gui.py
+```
+
+- Na očích je jen adresa, složka a dvě volby:
+  - **Co udělat:** stáhnout knihu, nebo jen prozkoumat první stránku (`--inspect`). Návrhy `--selector` ve výpisu průzkumu se kliknutím přenesou do formuláře.
+  - **Prohlížeč:** vlastní okno s uloženým profilem, nebo připojení k běžícímu Chrome (`--cdp`). Tlačítko *Otevřít Chrome* ho rovnou spustí s ladicím portem.
+- Rozbalovací **Pokročilé možnosti** obsahují v záložkách všechny přepínače z tabulky níže i s popisem. Štítek u nadpisu ukazuje, kolik jich máš změněných. Záložka *Nápověda* ukazuje úplné `--help`.
+- Rozbalovací **Příkaz pro terminál** ukazuje hotový příkaz, který odpovídá nastavení. Jde zkopírovat.
+- Výpis skriptu běží přímo v okně. Místo Enteru po přihlášení klikneš na **Pokračovat**. Během běhu se z tlačítka *Spustit* stane *Zastavit*.
+
+Nastavení si okno pamatuje v `~/.spa2md-gui.json`. Na Linuxu může být potřeba doinstalovat Tk (`sudo apt install python3-tk`).
+
 ## Jak to funguje (polopatě)
 
 Skript dělá to samé, co bys dělal ručně, jen automaticky a rychle:
